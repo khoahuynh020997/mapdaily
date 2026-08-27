@@ -1,34 +1,746 @@
 <!DOCTYPE html>
 <html lang="vi" class="h-full">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Bản Đồ Đại Lý</title>
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#065f46">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<link rel="stylesheet" href="css/styles.css?v=8">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Bản Đồ Đại Lý</title>
+        <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#065f46">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css?v=9">
 </head>
-<body class="bg-slate-100 text-slate-800 h-full flex flex-col antialiased">
-<div id="app-root" style="padding:2rem;text-align:center;color:#64748b">Đang tải Bản Đồ Đại Lý...</div>
-<script>
-fetch('https://raw.githubusercontent.com/khoahuynh020997/bandodaily/58c636317732c8f4a45eda86f892d9113d1c2898/index.html')
-  .then(function(r) { return r.text(); })
-  .then(function(html) {
-    html = html
-      .replace(/js\/app\.js\?v=\d+/g, 'js/app.js?v=8')
-      .replace(/sw\.js\?v=\d+/g, 'sw.js?v=8')
-      .replace(/css\/styles\.css\?v=\d+/g, 'css/styles.css?v=8');
-    document.open();
-    document.write(html);
-    document.close();
-  })
-  .catch(function() {
-    document.getElementById('app-root').innerHTML = '<p>Không tải được giao diện. <a href="javascript:location.reload()">Tải lại</a></p>';
-  });
-</script>
+<body class="bg-slate-100 text-slate-800 h-full flex flex-col antialiased selection:bg-emerald-500 selection:text-white">
+
+    <!-- APP MAIN CONTAINER -->
+    <div id="app-container" class="h-full flex flex-col">
+
+        <!-- ================= MÀN HÌNH CHÍNH (HOME VIEW) ================= -->
+        <div id="home-view" class="flex-1 flex flex-col justify-between overflow-y-auto no-scrollbar">
+            <div>
+                <!-- iOS Sticky Header Bar -->
+                <header class="bg-emerald-800 text-white shadow-sm sticky top-0 z-30 pt-safe backdrop-blur-md bg-emerald-800/95">
+                    <div class="max-w-3xl mx-auto px-4 py-3 flex justify-between items-center">
+                        <div class="flex items-center space-x-2.5">
+                            <div class="bg-white/15 p-2 rounded-xl backdrop-blur-md">
+                                <i class="fa-solid fa-map-location-dot text-xl text-emerald-200"></i>
+                            </div>
+                            <div>
+                                <h1 class="font-bold text-base leading-tight tracking-tight">Bản Đồ Đại Lý</h1>
+                                <p class="text-[11px] text-emerald-200 font-medium flex items-center gap-1">
+                                    <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                                    Tỉnh Kiên Giang · lưu trên máy
+                                </p>
+                            </div>
+                        </div>
+                        
+                        <button onclick="exportToCSV()" class="bg-emerald-700/80 active-touch hover:bg-emerald-900 text-white px-3 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 shadow-sm border border-emerald-600/50">
+                            <i class="fa-solid fa-file-excel"></i>
+                            <span>Xuất Excel</span>
+                        </button>
+                    </div>
+                </header>
+
+                <!-- Main Content -->
+                <main class="max-w-3xl w-full mx-auto p-3.5 flex flex-col gap-3">
+
+                    <!-- Stat Overview Cards -->
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div class="bg-white p-3 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+                            <div>
+                                <p class="text-[11px] text-slate-400 font-semibold uppercase tracking-wider">Tổng Đại Lý</p>
+                                <p class="text-xl font-bold text-emerald-700 mt-0.5" id="stat-total">0</p>
+                            </div>
+                            <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">
+                                <i class="fa-solid fa-store text-sm"></i>
+                            </div>
+                        </div>
+
+                        <!-- BẢNG XẾP HẠNG -->
+                        <div class="bg-white p-3 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between active-touch cursor-pointer" onclick="openRankingModal()">
+                            <div>
+                                <p class="text-[11px] text-slate-400 font-semibold uppercase tracking-wider">Bảng Xếp Hạng</p>
+                                <p class="text-xs font-bold text-amber-600 mt-1 flex items-center gap-1">
+                                    <i class="fa-solid fa-trophy"></i> Xem Top Đại Lý
+                                </p>
+                            </div>
+                            <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold">
+                                <i class="fa-solid fa-medal text-sm"></i>
+                            </div>
+                        </div>
+
+                        <!-- SẢN LƯỢNG THÁNG NÀY -->
+                        <div class="bg-white p-3 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+                            <div class="flex-1 min-w-0 pr-1">
+                                <div class="flex items-center gap-1.5">
+                                    <p class="text-[11px] text-slate-400 font-semibold uppercase tracking-wider" id="current-month-label">Sản Lượng Tháng</p>
+                                    <button onclick="toggleMonthTonnesVisibility()" type="button" class="text-slate-400 hover:text-emerald-600 active-touch text-xs w-8 h-8 inline-flex items-center justify-center" title="Ẩn / Hiện số liệu">
+                                        <i id="toggle-month-icon" class="fa-solid fa-eye-slash"></i>
+                                    </button>
+                                </div>
+                                <p class="text-base font-bold text-indigo-600 mt-0.5 truncate" id="stat-month-tonnes">*****</p>
+                            </div>
+                            <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold shrink-0">
+                                <i class="fa-solid fa-calendar-days text-sm"></i>
+                            </div>
+                        </div>
+
+                        <!-- TỔNG SẢN LƯỢNG NĂM -->
+                        <div class="bg-white p-3 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+                            <div class="flex-1 min-w-0 pr-1">
+                                <div class="flex items-center gap-1.5">
+                                    <p class="text-[11px] text-slate-400 font-semibold uppercase tracking-wider">Tổng Sản Lượng</p>
+                                    <button onclick="toggleTotalTonnesVisibility()" type="button" class="text-slate-400 hover:text-emerald-600 active-touch text-xs w-8 h-8 inline-flex items-center justify-center" title="Ẩn / Hiện số liệu">
+                                        <i id="toggle-tonnes-icon" class="fa-solid fa-eye-slash"></i>
+                                    </button>
+                                </div>
+                                <p class="text-base font-bold text-emerald-600 mt-0.5 truncate" id="stat-total-tonnes">*****</p>
+                            </div>
+                            <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold shrink-0">
+                                <i class="fa-solid fa-scale-balanced text-sm"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- District Selector Touch Trigger -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-3.5 flex items-center justify-between gap-3 active-touch" onclick="openDistrictDialog()">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                                <i class="fa-solid fa-building-flag text-base"></i>
+                            </div>
+                            <div>
+                                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">KHU VỰC ĐANG CHỌN</span>
+                                <h2 class="text-sm font-bold text-slate-800 flex items-center gap-1.5" id="selected-district-display">
+                                    Huyện Gò Quao
+                                </h2>
+                            </div>
+                        </div>
+
+                        <span class="bg-emerald-50 text-emerald-700 text-xs font-semibold px-2.5 py-1.5 rounded-xl border border-emerald-200/60 flex items-center gap-1 shrink-0">
+                            <span>Đổi Huyện</span>
+                            <i class="fa-solid fa-chevron-right text-[10px]"></i>
+                        </span>
+                    </div>
+
+                    <!-- Search & Filter Controls -->
+                    <div class="flex flex-col gap-2">
+                        <div class="relative w-full">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                            <input type="text" id="search-input" oninput="handleSearchInput()" placeholder="Tìm kiếm toàn tỉnh (tên đại lý, chủ, SĐT)..." 
+                                   class="w-full pl-9 pr-9 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-sm">
+                            <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-slate-200 active-touch text-slate-500 items-center justify-center text-xs">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+
+                        <button onclick="openModal()" class="w-full bg-emerald-600 active-touch hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-xs transition shadow-sm flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-plus text-sm"></i>
+                            <span>Thêm Đại Lý Mới</span>
+                        </button>
+                    </div>
+
+                    <!-- Section Header -->
+                    <div class="flex items-center justify-between border-b border-slate-200/80 pb-1.5 mt-1">
+                        <h2 class="text-sm font-bold text-slate-800 flex items-center gap-1.5" id="current-district-title">
+                            <span>Huyện</span>
+                            <span class="text-[11px] font-semibold text-slate-500 bg-slate-200 px-2 py-0.5 rounded-full" id="current-district-count">0 đại lý</span>
+                        </h2>
+                        <span class="text-[11px] text-slate-400" id="search-mode-hint">Chạm thẻ để xem chi tiết</span>
+                    </div>
+
+                    <!-- Agent List Container -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="agent-list">
+                        <!-- Agent Cards Injected via JS -->
+                    </div>
+
+                    <!-- Empty State -->
+                    <div id="empty-state" class="hidden flex-col items-center justify-center p-8 bg-white rounded-2xl border border-dashed border-slate-300 text-center my-4">
+                        <div class="w-14 h-14 bg-slate-100 rounded-full flex items-center justify-center text-slate-400 text-xl mb-2">
+                            <i class="fa-solid fa-store-slash"></i>
+                        </div>
+                        <h3 class="font-semibold text-slate-700 text-sm mb-1">Không tìm thấy đại lý</h3>
+                        <p class="text-xs text-slate-400 max-w-xs mb-3">Không có kết quả phù hợp với từ khóa tìm kiếm của bạn.</p>
+                        <button onclick="clearSearch()" class="bg-slate-200 active-touch text-slate-700 text-xs font-semibold px-4 py-2 rounded-xl">
+                            Xóa tìm kiếm
+                        </button>
+                    </div>
+
+                </main>
+            </div>
+
+            <!-- Footer -->
+            <footer class="bg-slate-900 text-slate-300 text-[11px] py-3.5 px-4 mt-6 border-t border-slate-800 text-center pb-safe shrink-0">
+                <div class="max-w-3xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-1.5">
+                    <p class="flex items-center gap-1 text-slate-400">
+                        <i class="fa-solid fa-copyright text-emerald-500"></i>
+                        <span>Được Phát Triển Bởi <strong class="text-white font-semibold">Khoa Hoa Kỳ</strong></span>
+                    </p>
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-slate-400">Cần hỗ trợ:</span>
+                        <a href="tel:0845325488" class="bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold active-touch">
+                            <i class="fa-solid fa-headset text-[10px] me-1"></i>0845.325.488
+                        </a>
+                    </div>
+                </div>
+            </footer>
+        </div>
+                <!-- ================= MÀN HÌNH CHI TIẾT ĐẠI LÝ (DETAIL VIEW) ================= -->
+        <div id="detail-view" class="hidden flex-1 flex-col justify-between bg-slate-100 overflow-y-auto no-scrollbar">
+            <div>
+                <!-- Sticky Detail Header -->
+                <header class="bg-emerald-800 text-white shadow-sm sticky top-0 z-30 pt-safe backdrop-blur-md bg-emerald-800/95">
+                    <div class="max-w-3xl mx-auto px-4 py-2.5 flex items-center justify-between">
+                        <button onclick="showHomeView()" class="bg-white/15 active-touch text-white px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5">
+                            <i class="fa-solid fa-arrow-left"></i>
+                            <span>Trang Chủ</span>
+                        </button>
+                        <span class="text-[10px] font-bold uppercase tracking-wider bg-emerald-950/60 px-2.5 py-1 rounded-full text-emerald-200" id="detail-header-district">
+                            Huyện Gò Quao
+                        </span>
+                    </div>
+                </header>
+
+                <!-- Agent Summary Card -->
+                <main class="max-w-3xl w-full mx-auto p-3.5 space-y-3">
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4">
+                        <div class="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center gap-1.5 mb-1">
+                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-md border bg-emerald-50 text-emerald-700 border-emerald-200" id="detail-agent-level">
+                                        Đại Lý
+                                    </span>
+                                    <span class="text-xs text-slate-400" id="detail-agent-district">Huyện Gò Quao</span>
+                                </div>
+                                <h1 class="text-xl font-bold text-slate-800 truncate" id="detail-agent-name">Đại Lý Chiêu Siêu</h1>
+                            </div>
+
+                            <!-- Ảnh đại diện đại lý (tỉ lệ 3:4) -->
+                            <div class="w-20 aspect-3-4 rounded-2xl overflow-hidden bg-slate-100 shrink-0 border-2 border-dashed border-slate-300 flex items-center justify-center cursor-pointer active-touch relative group" onclick="document.getElementById('agent-image-input').click()">
+                                <img id="detail-agent-preview-img" src="" class="w-full h-full object-cover hidden">
+                                <div id="detail-agent-upload-placeholder" class="flex flex-col items-center justify-center text-slate-400 p-1 text-center">
+                                    <i class="fa-solid fa-camera text-base mb-0.5 text-emerald-600"></i>
+                                    <span class="text-[9px] font-semibold text-slate-600 leading-tight">Thêm ảnh (3:4)</span>
+                                </div>
+                            </div>
+                            <input type="file" id="agent-image-input" accept="image/*" class="hidden" onchange="handleAgentImageSelect(event)">
+                        </div>
+
+                        <!-- Info details -->
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-3 text-xs">
+                            <div class="flex items-center gap-2">
+                                <div class="w-7 h-7 rounded-lg bg-slate-100 text-slate-500 flex items-center justify-center shrink-0">
+                                    <i class="fa-regular fa-user text-xs"></i>
+                                </div>
+                                <div class="truncate">
+                                    <p class="text-[10px] text-slate-400">Chủ đại lý</p>
+                                    <p class="font-bold text-slate-700 truncate" id="detail-agent-owner">--</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <div class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                                    <i class="fa-solid fa-phone text-xs"></i>
+                                </div>
+                                <div>
+                                    <p class="text-[10px] text-slate-400">Số điện thoại</p>
+                                    <p class="font-bold text-slate-700" id="detail-agent-phone">--</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <div class="w-7 h-7 rounded-lg bg-slate-100 text-slate-500 flex items-center justify-center shrink-0">
+                                    <i class="fa-solid fa-location-dot text-xs"></i>
+                                </div>
+                                <div class="truncate">
+                                    <p class="text-[10px] text-slate-400">Địa chỉ</p>
+                                    <p class="font-bold text-slate-700 truncate" id="detail-agent-address">--</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Action buttons -->
+                        <div class="flex items-center gap-2 pt-3 mt-3 border-t border-slate-100">
+                            <button onclick="editAgentFromDetail()" class="flex-1 bg-slate-100 active-touch text-slate-700 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-pen-to-square text-emerald-600"></i> Sửa thông tin
+                            </button>
+                            <a id="detail-agent-map-btn" href="#" target="_blank" class="flex-1 bg-emerald-50 active-touch text-emerald-700 border border-emerald-200 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-map-location-dot"></i> Bản đồ
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Segmented Control Tab Switcher -->
+                    <div class="flex border border-slate-200/80 bg-slate-200/60 rounded-2xl p-1 shadow-inner">
+                        <button id="tab-btn-sales" onclick="switchDetailTab('sales')" class="flex-1 py-2 text-center text-xs font-bold rounded-xl transition flex items-center justify-center gap-1.5 bg-emerald-600 text-white shadow-sm active-touch">
+                            <i class="fa-solid fa-chart-line"></i>
+                            <span>Doanh Số Năm (Tấn)</span>
+                        </button>
+                        <button id="tab-btn-farmers" onclick="switchDetailTab('farmers')" class="flex-1 py-2 text-center text-xs font-bold rounded-lg transition flex items-center justify-center gap-1.5 text-slate-600 active-touch">
+                            <i class="fa-solid fa-users"></i>
+                            <span>Danh Sách Nông Dân</span>
+                        </button>
+                    </div>
+
+                    <!-- TAB CONTENT 1: DOANH SỐ NĂM -->
+                    <div id="tab-content-sales" class="space-y-3">
+                        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4">
+                            <div class="flex items-center justify-between mb-3">
+                                <h3 class="font-bold text-slate-800 text-sm flex items-center gap-1.5">
+                                    <i class="fa-solid fa-chart-pie text-emerald-600"></i>
+                                    <span>Tỷ Lệ Hoàn Thành Mục Tiêu</span>
+                                </h3>
+                                <button onclick="openConfigSalesModal()" class="text-xs bg-emerald-50 active-touch text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-xl font-semibold flex items-center gap-1">
+                                    <i class="fa-solid fa-sliders"></i> Cài đặt
+                                </button>
+                            </div>
+
+                            <div class="flex flex-col sm:flex-row items-center justify-around gap-4 py-1">
+                                <div class="relative w-36 h-36 flex items-center justify-center shrink-0">
+                                    <svg class="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
+                                        <path class="text-slate-100" stroke-width="3.5" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                                        <path id="progress-ring" class="text-emerald-500 transition-all duration-700 ease-out" stroke-linecap="round" stroke-width="3.8" stroke-dasharray="0, 100" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                                    </svg>
+                                    <div class="absolute flex flex-col items-center justify-center text-center">
+                                        <span class="text-2xl font-extrabold text-slate-800" id="detail-sales-percent">0%</span>
+                                        <span class="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Đạt được</span>
+                                    </div>
+                                </div>
+
+                                <div class="flex-1 w-full space-y-2">
+                                    <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                                        <p class="text-[10px] text-slate-400 font-semibold uppercase">Tổng Doanh Số Hiện Tại (12 Tháng)</p>
+                                        <p class="text-xl font-extrabold text-emerald-600" id="detail-sales-current">0 Tấn</p>
+                                    </div>
+
+                                    <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                                        <p class="text-[10px] text-slate-400 font-semibold uppercase">Mục Tiêu Doanh Số Năm</p>
+                                        <p class="text-lg font-bold text-slate-700" id="detail-sales-target">0 Tấn</p>
+                                    </div>
+
+                                    <div>
+                                        <div class="flex justify-between text-[11px] font-semibold text-slate-500 mb-1">
+                                            <span>Tiến độ</span>
+                                            <span id="detail-sales-status-text">Đang thực hiện</span>
+                                        </div>
+                                        <div class="w-full bg-slate-200 h-2.5 rounded-full overflow-hidden">
+                                            <div id="detail-sales-bar" class="bg-emerald-500 h-full rounded-full transition-all duration-500" style="width: 0%;"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 12 Months Sales Breakdown -->
+                        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4">
+                            <div class="flex items-center justify-between mb-2.5 border-b border-slate-100 pb-2">
+                                <h3 class="font-bold text-slate-800 text-xs flex items-center gap-1.5">
+                                    <i class="fa-solid fa-calendar-days text-emerald-600"></i>
+                                    <span>Chi Tiết Doanh Số 12 Tháng (Tấn)</span>
+                                </h3>
+                                <span class="text-[10px] text-slate-400">Chạm vào tháng để nhập theo ngày</span>
+                            </div>
+
+                            <div class="grid grid-cols-3 sm:grid-cols-4 gap-2" id="monthly-sales-grid">
+                                <!-- Injected via JS -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB CONTENT 2: DANH SÁCH NÔNG DÂN -->
+                    <div id="tab-content-farmers" class="space-y-3 hidden">
+                        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4">
+                            <div class="flex items-center justify-between gap-2 mb-3 border-b border-slate-100 pb-2.5">
+                                <div>
+                                    <h3 class="font-bold text-slate-800 text-sm flex items-center gap-1.5">
+                                        <i class="fa-solid fa-users text-emerald-600"></i>
+                                        <span>Danh Sách Nông Dân</span>
+                                    </h3>
+                                    <p class="text-[10px] text-slate-400">Hình ảnh, Zalo, bản đồ & diện tích canh tác</p>
+                                </div>
+                                <button onclick="openAddFarmerModal()" class="bg-emerald-600 active-touch text-white text-xs font-bold px-3 py-1.5 rounded-xl flex items-center gap-1 shadow-sm">
+                                    <i class="fa-solid fa-plus"></i> Thêm Nông Dân
+                                </button>
+                            </div>
+
+                            <!-- Farmer Summary Stats -->
+                            <div class="grid grid-cols-1 gap-2 mb-3">
+                                <div class="bg-emerald-50/70 border border-emerald-100 p-2.5 rounded-xl flex items-center justify-between">
+                                    <span class="text-[11px] text-slate-500 font-semibold uppercase">Tổng số nông dân</span>
+                                    <span class="text-base font-bold text-emerald-800" id="farmer-count-stat">0 người</span>
+                                </div>
+                            </div>
+
+                            <!-- Farmer List -->
+                            <div id="farmer-list-container" class="space-y-2.5">
+                                <!-- Injected via JS -->
+                            </div>
+
+                            <!-- Empty Farmer State -->
+                            <div id="farmer-empty-state" class="hidden text-center py-6 border border-dashed border-slate-200 rounded-xl">
+                                <i class="fa-solid fa-user-slash text-2xl text-slate-300 mb-1"></i>
+                                <p class="text-xs font-semibold text-slate-600">Chưa có danh sách nông dân</p>
+                                <p class="text-[10px] text-slate-400 mt-0.5">Bấm nút "Thêm Nông Dân" để bắt đầu lưu thông tin.</p>
+                            </div>
+                        </div>
+                    </div>
+                </main>
+            </div>
+
+            <!-- Footer -->
+            <footer class="bg-slate-900 text-slate-300 text-[11px] py-3.5 px-4 mt-6 border-t border-slate-800 text-center pb-safe shrink-0">
+                <div class="max-w-3xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-1.5">
+                    <p class="flex items-center gap-1 text-slate-400">
+                        <i class="fa-solid fa-copyright text-emerald-500"></i>
+                        <span>Được Phát Triển Bởi <strong class="text-white font-semibold">Khoa Hoa Kỳ</strong></span>
+                    </p>
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-slate-400">Cần hỗ trợ:</span>
+                        <a href="tel:0845325488" class="bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold active-touch">
+                            <i class="fa-solid fa-headset text-[10px] me-1"></i>0845.325.488
+                        </a>
+                    </div>
+                </div>
+            </footer>
+        </div>
+
+        <!-- ================= MÀN HÌNH QUẢN LÝ DOANH SỐ THEO NGÀY (DAILY VIEW) ================= -->
+        <div id="daily-sales-view" class="hidden flex-1 flex-col justify-between bg-slate-100 overflow-y-auto no-scrollbar">
+            <div>
+                <!-- Sticky Daily Header -->
+                <header class="bg-emerald-800 text-white shadow-sm sticky top-0 z-30 pt-safe backdrop-blur-md bg-emerald-800/95">
+                    <div class="max-w-3xl mx-auto px-4 py-2.5 flex items-center justify-between">
+                        <button onclick="closeDailyView()" class="bg-white/15 active-touch text-white px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5">
+                            <i class="fa-solid fa-arrow-left"></i>
+                            <span>Quay lại</span>
+                        </button>
+                        <span class="text-xs font-bold uppercase tracking-wider text-emerald-200" id="daily-view-title">
+                            Chi Tiết Tháng
+                        </span>
+                    </div>
+                </header>
+
+                <main class="max-w-3xl w-full mx-auto p-3.5 space-y-3">
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4">
+                        <div class="flex items-center justify-between mb-3 border-b border-slate-100 pb-2">
+                            <div>
+                                <h2 class="font-bold text-slate-800 text-sm" id="daily-month-heading">Nhập Doanh Số Theo Ngày</h2>
+                                <p class="text-[11px] text-slate-400">Nhập sản lượng thực tế (tấn) cho từng ngày trong tháng</p>
+                            </div>
+                            <div class="text-right">
+                                <span class="text-[10px] font-bold text-slate-400 uppercase block">Tổng tháng</span>
+                                <span class="text-base font-extrabold text-emerald-700" id="daily-month-total">0 Tấn</span>
+                            </div>
+                        </div>
+
+                        <!-- Danh sách các ngày trong tháng -->
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5" id="days-grid-container">
+                            <!-- Injected via JS -->
+                        </div>
+                    </div>
+                </main>
+            </div>
+
+            <!-- Footer -->
+            <footer class="bg-slate-900 text-slate-300 text-[11px] py-3.5 px-4 mt-6 border-t border-slate-800 text-center pb-safe shrink-0">
+                <div class="max-w-3xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-1.5">
+                    <p class="flex items-center gap-1 text-slate-400">
+                        <i class="fa-solid fa-copyright text-emerald-500"></i>
+                        <span>Được Phát Triển Bởi <strong class="text-white font-semibold">Khoa Hoa Kỳ</strong></span>
+                    </p>
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-slate-400">Cần hỗ trợ:</span>
+                        <a href="tel:0845325488" class="bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold active-touch">
+                            <i class="fa-solid fa-headset text-[10px] me-1"></i>0845.325.488
+                        </a>
+                    </div>
+                </div>
+            </footer>
+        </div>
+
+    </div>
+        <!-- DISTRICT SELECTION MODAL -->
+    <div id="district-dialog-backdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden transition-opacity"></div>
+    <div id="district-dialog" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl w-full max-w-lg max-h-[85vh] flex flex-col overflow-hidden transform transition-all border border-slate-100 pb-safe">
+            <div class="bg-emerald-800 text-white px-4 py-3 flex justify-between items-center shrink-0">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-city text-lg text-emerald-200"></i>
+                    <div>
+                        <h3 class="font-bold text-sm">Quản Lý Huyện / Khu Vực</h3>
+                        <p class="text-[10px] text-emerald-100">Chạm huyện để chọn, vuốt/bấm sửa/xóa hoặc thêm mới</p>
+                    </div>
+                </div>
+                <button onclick="closeDistrictDialog()" class="w-7 h-7 rounded-full bg-white/10 active-touch flex items-center justify-center">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+            </div>
+
+            <div class="p-2.5 bg-slate-50 border-b border-slate-200 shrink-0">
+                <div class="relative">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                    <input type="text" id="district-search-input" oninput="handleDistrictSearchInput()" placeholder="Tìm tên Huyện/Thị xã..." 
+                           class="w-full pl-8 pr-8 py-2 bg-white border border-slate-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <button id="clear-district-search-btn" onclick="clearDistrictSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-slate-200 active-touch text-slate-500 items-center justify-center text-xs">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="p-3 overflow-y-auto flex-1 no-scrollbar space-y-2" id="district-grid-container">
+                <!-- Injected via JS -->
+            </div>
+
+            <div class="p-3 bg-slate-50 border-t border-slate-200 shrink-0">
+                <button onclick="openAddDistrictModal()" class="w-full bg-emerald-600 active-touch text-white font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-2 shadow-sm">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>Thêm Huyện Mới</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ADD / EDIT DISTRICT MODAL -->
+    <div id="district-form-backdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[60] hidden transition-opacity"></div>
+    <div id="district-form-modal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm p-5 space-y-3">
+            <h3 class="text-sm font-bold text-slate-800" id="district-modal-title">Thêm Huyện Mới</h3>
+            <input type="hidden" id="district-old-name">
+            <div>
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Tên Huyện / Thị Xã *</label>
+                <input type="text" id="district-name-input" placeholder="VD: Huyện Mới" class="w-full bg-slate-50 border border-slate-300 text-slate-800 text-xs rounded-xl p-2.5 focus:ring-2 focus:ring-emerald-500 focus:outline-none" required>
+            </div>
+            <div class="flex items-center gap-2 pt-1">
+                <button onclick="closeAddDistrictModal()" class="flex-1 py-2 bg-slate-100 active-touch text-slate-700 font-semibold rounded-xl text-xs">Hủy</button>
+                <button onclick="saveDistrict(event)" class="flex-1 py-2 bg-emerald-600 active-touch text-white font-semibold rounded-xl text-xs shadow-sm">Lưu Huyện</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- RANKING MODAL -->
+    <div id="ranking-modal-backdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden transition-opacity"></div>
+    <div id="ranking-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl w-full max-w-lg max-h-[85vh] flex flex-col overflow-hidden transform transition-all border border-slate-100 pb-safe">
+            <div class="bg-amber-600 text-white px-4 py-3 flex justify-between items-center shrink-0">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-trophy text-lg text-amber-200"></i>
+                    <div>
+                        <h3 class="font-bold text-sm">Bảng Xếp Hạng Doanh Số Năm</h3>
+                        <p class="text-[10px] text-amber-100">Top các đại lý đạt sản lượng cao nhất tỉnh</p>
+                    </div>
+                </div>
+                <button onclick="closeRankingModal()" class="w-7 h-7 rounded-full bg-white/10 active-touch flex items-center justify-center">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+            </div>
+
+            <div class="p-3 overflow-y-auto flex-1 no-scrollbar space-y-2" id="ranking-list-container">
+                <!-- Injected via JS -->
+            </div>
+
+            <div class="bg-slate-50 px-4 py-2.5 border-t border-slate-200 flex justify-end shrink-0">
+                <button onclick="closeRankingModal()" class="w-full py-2 bg-slate-200 active-touch text-slate-700 text-xs font-bold rounded-xl">
+                    Đóng
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ADD / EDIT AGENT MODAL -->
+    <div id="modal-backdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden transition-opacity"></div>
+    <div id="agent-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto">
+        <div class="bg-white rounded-t-3xl sm:rounded-3xl shadow-xl w-full max-w-lg overflow-hidden transform transition-all pb-safe">
+            <div class="bg-emerald-800 text-white px-4 py-3 flex justify-between items-center">
+                <h3 class="font-bold text-base" id="modal-title">Thêm Đại Lý Mới</h3>
+                <button onclick="closeModal()" class="w-7 h-7 rounded-full bg-white/10 active-touch flex items-center justify-center">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+            </div>
+
+            <form id="agent-form" onsubmit="saveAgent(event)" class="p-4 space-y-3">
+                <input type="hidden" id="agent-id">
+
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Huyện/Thị *</label>
+                    <select id="form-district" class="w-full bg-slate-50 border border-slate-300 text-slate-800 text-xs rounded-xl p-2.5 focus:ring-2 focus:ring-emerald-500 focus:outline-none" required></select>
+                </div>
+
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Tên Đại Lý *</label>
+                    <input type="text" id="form-name" placeholder="VD: Năm Ấn" class="w-full bg-slate-50 border border-slate-300 text-slate-800 text-xs rounded-xl p-2.5 focus:ring-2 focus:ring-emerald-500 focus:outline-none" required>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Chủ Đại Lý</label>
+                        <input type="text" id="form-owner" placeholder="VD: Cô Năm" class="w-full bg-slate-50 border border-slate-300 text-slate-800 text-xs rounded-xl p-2.5 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Số Điện Thoại</label>
+                        <input type="tel" id="form-phone" placeholder="VD: 0963633633" class="w-full bg-slate-50 border border-slate-300 text-slate-800 text-xs rounded-xl p-2.5 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Địa chỉ chi tiết</label>
+                    <input type="text" id="form-address" placeholder="VD: Gò Quao, Huyện Gò Quao" class="w-full bg-slate-50 border border-slate-300 text-slate-800 text-xs rounded-xl p-2.5 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                </div>
+
+                <div>
+                    <label class="block text-[10px] font-bold text-emerald-700 uppercase mb-1">Mã/Từ khóa Google Maps</label>
+                    <input type="text" id="form-map-query" placeholder="VD: Đại lý Năm Ấn Gò Quao" class="w-full bg-emerald-50/50 border border-emerald-300 text-slate-800 text-xs rounded-xl p-2.5 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                </div>
+
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Ghi Chú / Sản Phẩm</label>
+                    <textarea id="form-note" rows="2" placeholder="VD: Lân supe, lân canxi..." class="w-full bg-slate-50 border border-slate-300 text-slate-800 text-xs rounded-xl p-2.5 focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
+                </div>
+
+                <div class="pt-2 border-t border-slate-200 flex justify-end gap-2">
+                    <button type="button" onclick="closeModal()" class="px-4 py-2 border border-slate-300 text-slate-700 text-xs font-semibold rounded-xl active-touch">Hủy</button>
+                    <button type="submit" class="px-5 py-2 bg-emerald-600 active-touch text-white text-xs font-semibold rounded-xl shadow-sm">Lưu Đại Lý</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- SALES CONFIG MODAL -->
+    <div id="sales-modal-backdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden transition-opacity"></div>
+    <div id="sales-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white rounded-t-3xl sm:rounded-3xl shadow-xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden transform transition-all pb-safe">
+            <div class="bg-emerald-800 text-white px-4 py-3 flex justify-between items-center shrink-0">
+                <h3 class="font-bold text-sm">Cài Đặt Mục Tiêu Năm (Tấn)</h3>
+                <button onclick="closeSalesModal()" class="w-7 h-7 rounded-full bg-white/10 active-touch flex items-center justify-center">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+            </div>
+            
+            <form onsubmit="saveSalesConfig(event)" class="p-4 space-y-3 overflow-y-auto flex-1 no-scrollbar">
+                <div class="bg-emerald-50 p-3 rounded-xl border border-emerald-200">
+                    <label class="block text-[10px] font-bold text-emerald-800 uppercase mb-1">Mục Tiêu Cả Năm (Tấn)</label>
+                    <input type="number" id="form-target-sales" min="0" step="0.01" placeholder="VD: 50" class="w-full bg-white border border-emerald-300 text-slate-800 font-bold text-sm rounded-xl p-2 focus:ring-2 focus:ring-emerald-500 focus:outline-none" required>
+                    <p class="text-[10px] text-emerald-600 mt-1">Sản lượng thực tế được cộng dồn tự động từ các ngày trong 12 tháng.</p>
+                </div>
+
+                <div class="pt-2 border-t border-slate-200 flex justify-end gap-2 shrink-0">
+                    <button type="button" onclick="closeSalesModal()" class="px-3.5 py-2 border border-slate-300 text-slate-700 text-xs font-semibold rounded-xl active-touch">Hủy</button>
+                    <button type="submit" class="px-5 py-2 bg-emerald-600 active-touch text-white text-xs font-semibold rounded-xl shadow-sm">Lưu Mục Tiêu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ADD / EDIT FARMER MODAL -->
+    <div id="farmer-modal-backdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden transition-opacity"></div>
+    <div id="farmer-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto">
+        <div class="bg-white rounded-t-3xl sm:rounded-3xl shadow-xl w-full max-w-md overflow-hidden transform transition-all pb-safe">
+            <div class="bg-emerald-800 text-white px-4 py-3 flex justify-between items-center">
+                <h3 class="font-bold text-sm" id="farmer-modal-title">Thêm Nông Dân Mới</h3>
+                <button onclick="closeFarmerModal()" class="w-7 h-7 rounded-full bg-white/10 active-touch flex items-center justify-center">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+            </div>
+            <form onsubmit="saveFarmer(event)" class="p-4 space-y-2.5">
+                <input type="hidden" id="farmer-form-id">
+                
+                <div class="flex flex-col items-center justify-center">
+                    <div class="relative w-28 aspect-3-4 rounded-2xl overflow-hidden border-2 border-dashed border-slate-300 bg-slate-50 flex items-center justify-center cursor-pointer shadow-sm active-touch" onclick="document.getElementById('farmer-image-input').click()">
+                        <img id="farmer-preview-img" src="" class="w-full h-full object-cover hidden">
+                        <div id="farmer-upload-placeholder" class="flex flex-col items-center justify-center text-slate-400 p-2 text-center">
+                            <i class="fa-solid fa-camera text-xl mb-1 text-emerald-600"></i>
+                            <span class="text-[10px] font-semibold text-slate-600">Thêm ảnh (3:4)</span>
+                        </div>
+                    </div>
+                    <input type="file" id="farmer-image-input" accept="image/*" class="hidden" onchange="handleFarmerImageSelect(event)">
+                </div>
+
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Tên Nông Dân *</label>
+                    <input type="text" id="farmer-form-name" placeholder="VD: Nguyễn Văn Tèo" class="w-full bg-slate-50 border border-slate-300 text-slate-800 text-xs rounded-xl p-2.5 focus:ring-2 focus:ring-emerald-500 focus:outline-none" required>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Số Điện Thoại</label>
+                        <input type="tel" id="farmer-form-phone" oninput="autoFillZalo(this)" placeholder="VD: 0845325488" class="w-full bg-slate-50 border border-slate-300 text-slate-800 text-xs rounded-xl p-2.5 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Diện Tích Canh Tác</label>
+                        <input type="text" id="farmer-form-area" placeholder="VD: 2.5 ha (25 công)" class="w-full bg-slate-50 border border-slate-300 text-slate-800 text-xs rounded-xl p-2.5 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[10px] font-bold text-emerald-700 uppercase mb-1">Mã / Từ khóa Google Maps</label>
+                    <input type="text" id="farmer-form-map" placeholder="VD: Ruộng Tèo Kênh 5 Gò Quao" class="w-full bg-emerald-50/50 border border-emerald-300 text-slate-800 text-xs rounded-xl p-2.5 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                </div>
+
+                <div>
+                    <label class="block text-[10px] font-bold text-blue-700 uppercase mb-1">Liên Kết Zalo (Hoặc Số Zalo)</label>
+                    <input type="text" id="farmer-form-zalo" placeholder="VD: https://zalo.me/0845325488" class="w-full bg-blue-50/50 border border-blue-300 text-slate-800 text-xs rounded-xl p-2.5 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                </div>
+
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Sản Phẩm Đã Mua / Ghi Chú</label>
+                    <input type="text" id="farmer-form-products" placeholder="VD: 20 bao NPK" class="w-full bg-slate-50 border border-slate-300 text-slate-800 text-xs rounded-xl p-2.5 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                </div>
+
+                <div class="pt-2 border-t border-slate-200 flex justify-end gap-2">
+                    <button type="button" onclick="closeFarmerModal()" class="px-3.5 py-2 border border-slate-300 text-slate-700 text-xs font-semibold rounded-xl active-touch">Hủy</button>
+                    <button type="submit" class="px-4 py-2 bg-emerald-600 active-touch text-white text-xs font-semibold rounded-xl shadow-sm">Lưu Nông Dân</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- IMAGE LIGHTBOX ZOOM MODAL -->
+    <div id="lightbox-modal" class="fixed inset-0 bg-black/90 z-50 hidden flex-col items-center justify-center p-4">
+        <button onclick="closeLightbox()" class="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/20 text-white flex items-center justify-center text-xl z-50 active-touch">
+            <i class="fa-solid fa-xmark"></i>
+        </button>
+        <div class="relative w-full h-full flex items-center justify-center overflow-auto" onclick="closeLightbox()">
+            <img id="lightbox-img" src="" class="max-w-full max-h-full object-contain transition-transform duration-200 transform scale-100 cursor-zoom-in" onclick="event.stopPropagation(); toggleZoom(this)">
+        </div>
+        <p class="text-white/60 text-xs mt-2">Chạm vào ảnh để phóng to/thu nhỏ</p>
+    </div>
+
+    <!-- DELETE CONFIRMATION MODAL -->
+    <div id="delete-modal-backdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden transition-opacity"></div>
+    <div id="delete-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-xs p-5 text-center space-y-3">
+            <div class="w-12 h-12 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center mx-auto text-xl">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <div>
+                <h3 class="text-sm font-bold text-slate-800 mb-1" id="delete-modal-title">Xác Nhận Xóa</h3>
+                <p class="text-xs text-slate-500" id="delete-modal-desc">Bạn có chắc muốn xóa không?</p>
+            </div>
+            <div class="flex items-center gap-2 pt-1">
+                <button onclick="closeDeleteModal()" class="flex-1 py-2 bg-slate-100 active-touch text-slate-700 font-semibold rounded-xl text-xs">Hủy</button>
+                <button id="confirm-delete-btn" class="flex-1 py-2 bg-rose-600 active-touch text-white font-semibold rounded-xl text-xs shadow-sm">Xóa Ngay</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hidden transition-all duration-300 transform translate-y-4 opacity-0 w-auto">
+        <div class="bg-slate-900/90 text-white px-4 py-2.5 rounded-2xl shadow-xl flex items-center space-x-2 text-xs font-semibold backdrop-blur-md border border-slate-800">
+            <i class="fa-solid fa-circle-check text-emerald-400 text-base" id="toast-icon"></i>
+            <span id="toast-message">Thông báo</span>
+        </div>
+    </div>
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js?v=9')
+            .then((reg) => { reg.update(); console.log('Service Worker đã đăng ký:', reg.scope); })
+            .catch((err) => console.log('Lỗi đăng ký Service Worker:', err));
+        });
+      }
+    </script>
+    <!-- Logic Javascript (ES Modules) -->
+    <script type="module" src="js/app.js?v=9"></script>
 </body>
 </html>

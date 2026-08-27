@@ -1,5 +1,5 @@
 /**
- * app.js - Entry point & event handlers (Supabase)
+ * app.js - Entry point & event handlers (localStorage)
  */
 
 import {
@@ -33,7 +33,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 await loadAll();
             } catch (err) {
                 console.error(err);
-                showToast('Không tải được Supabase — kiểm tra schema.sql', 'error');
+                showToast('Không đọc được dữ liệu trên máy', 'error');
             }
             populateDistrictDropdown();
             renderAgents();
@@ -228,6 +228,7 @@ function selectDistrictFromDialog(dist) {
     if (!dist) return;
     state.currentDistrict = dist;
     closeDistrictDialog();
+    saveToLocalStorage();
     renderAgents();
     updateStats();
     showToast(`Đã chuyển sang ${dist}`);
@@ -269,7 +270,7 @@ async function saveDistrict(e) {
         renderAgents();
         closeAddDistrictModal();
     } catch (err) {
-        showToast('Lỗi lưu huyện lên Supabase', 'error');
+        showToast('Lỗi lưu huyện trên máy', 'error');
     }
 }
 

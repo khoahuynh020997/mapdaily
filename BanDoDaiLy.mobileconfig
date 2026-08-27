@@ -22,7 +22,7 @@ iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAYAAABS3GwHAABFN0lEQVR4nO2debxlV1Xnv2vvc+69b341
 			<key>PayloadDisplayName</key>
 			<string>Bản Đồ Đại Lý</string>
 			<key>PayloadIdentifier</key>
-			<string>com.khoahuynh.bandodaily.webclip</string>
+			<string>com.khoahuynh.mapdaily.webclip</string>
 			<key>PayloadType</key>
 			<string>com.apple.webClip.managed</string>
 			<key>PayloadUUID</key>
@@ -32,7 +32,7 @@ iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAYAAABS3GwHAABFN0lEQVR4nO2debxlV1Xnv2vvc+69b341
 			<key>Precomposed</key>
 			<true/>
 			<key>URL</key>
-			<string>https://khoahuynh020997.github.io/bandodaily/</string>
+			<string>https://khoahuynh020997.github.io/mapdaily/</string>
 		</dict>
 	</array>
 	<key>PayloadDescription</key>
@@ -40,7 +40,7 @@ iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAYAAABS3GwHAABFN0lEQVR4nO2debxlV1Xnv2vvc+69b341
 	<key>PayloadDisplayName</key>
 	<string>Bản Đồ Đại Lý - Kiên Giang</string>
 	<key>PayloadIdentifier</key>
-	<string>com.khoahuynh.bandodaily.profile</string>
+	<string>com.khoahuynh.mapdaily.profile</string>
 	<key>PayloadOrganization</key>
 	<string>Khoa Hoa Kỳ</string>
 	<key>PayloadRemovalDisallowed</key>

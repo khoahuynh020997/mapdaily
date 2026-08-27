@@ -1,12 +1,17 @@
-# Bản Đồ Đại Lý — Kiên Giang
+# Bản Đồ Đại Lý — Map Daily (localStorage)
 
-App quản lý đại lý phân phối (sản lượng tấn, huyện, nông dân).
+App quản lý đại lý phân phối tỉnh Kiên Giang.
 
-Trang live: https://khoahuynh020997.github.io/bandodaily/
+**Dữ liệu lưu trên máy** (Local Storage của trình duyệt) — không dùng Supabase / cloud.
 
-## Đã sửa (v3)
+Trang live: https://khoahuynh020997.github.io/mapdaily/
 
-- Hiện danh sách đại lý theo huyện
-- Chạm cả dòng huyện để đổi khu vực
-- Bấm icon mắt để ẩn/hiện số tấn
-- Dữ liệu mẫu 14 đại lý trên nhiều huyện
+## Lưu trữ
+
+- Huyện, đại lý, doanh số theo ngày, nông dân, ảnh (data URL) → `localStorage`
+- Lần đầu mở: seed 3 đại lý Hòn Đất (Thiên Quân, Thanh Trung, Cát Nông)
+- Xóa cache trình duyệt / dữ liệu site sẽ mất dữ liệu — xuất Excel để sao lưu
+
+## Khác với bandodaily
+
+Repo nguồn `bandodaily` **không bị chỉnh sửa**. Bản này chỉ đổi lớp lưu trữ sang Local Storage.

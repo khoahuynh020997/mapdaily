@@ -2,7 +2,7 @@
  * Service Worker - Cho phép app chạy offline
  */
 
-const CACHE_NAME = 'ban-do-dai-ly-v3';
+const CACHE_NAME = 'map-daily-local-v9';
 
 const ASSETS_TO_CACHE = [
   './',
@@ -13,6 +13,7 @@ const ASSETS_TO_CACHE = [
   './js/ui.js',
   './js/render.js',
   './js/app.js',
+  './js/activation.js',
   './manifest.json'
 ];
 

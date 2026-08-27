@@ -1,10 +1,9 @@
 /**
- * data.js - Quản lý dữ liệu qua Supabase (+ Storage cho ảnh)
- * Không seed đại lý mẫu — người dùng tự nhập.
+ * data.js - Quản lý dữ liệu qua localStorage (không dùng Supabase)
+ * Ảnh được nén rồi lưu dạng data URL ngay trên máy.
  */
 
-import { DEFAULT_DISTRICTS, IMAGE_CONFIG } from './config.js';
-import { sbGet, sbInsert, sbUpsert, sbDelete, sbUploadImage } from './supabase.js';
+import { DEFAULT_DISTRICTS, IMAGE_CONFIG, STORAGE_KEYS, SEED_AGENTS } from './config.js';
 
 export const state = {
     districts: [...DEFAULT_DISTRICTS],
@@ -18,81 +17,84 @@ export const state = {
     error: null
 };
 
+function readJson(key, fallback) {
+    try {
+        const raw = localStorage.getItem(key);
+        if (raw == null || raw === '') return fallback;
+        return JSON.parse(raw);
+    } catch {
+        return fallback;
+    }
+}
+
+function writeJson(key, value) {
+    localStorage.setItem(key, JSON.stringify(value));
+}
+
+function persistAgents() {
+    writeJson(STORAGE_KEYS.AGENTS, state.agents);
+}
+
+function persistDistricts() {
+    writeJson(STORAGE_KEYS.DISTRICTS, state.districts);
+}
+
+function persistCurrentDistrict() {
+    localStorage.setItem(STORAGE_KEYS.CURRENT_DISTRICT, state.currentDistrict);
+}
+
 function normalizeAgents(list) {
     list.forEach((a) => {
         if (!a.dailySales) a.dailySales = {};
         if (!a.farmers) a.farmers = [];
         if (a.image === undefined) a.image = '';
         if (!a.district) a.district = state.currentDistrict;
+        if (!a.id) a.id = Date.now().toString();
+        if (!a.createdAt) a.createdAt = new Date().toISOString();
+        a.targetSales = Number(a.targetSales) || 0;
+        if (a.map_query && !a.mapQuery) a.mapQuery = a.map_query;
+        if (a.target_sales != null && !a.targetSales) a.targetSales = Number(a.target_sales) || 0;
+        if (a.daily_sales && !Object.keys(a.dailySales || {}).length) a.dailySales = a.daily_sales;
     });
-}
-
-function rowToAgent(row) {
-    return {
-        id: row.id,
-        district: row.district || '',
-        name: row.name || '',
-        owner: row.owner || '',
-        phone: row.phone || '',
-        address: row.address || '',
-        mapQuery: row.map_query || '',
-        note: row.note || '',
-        targetSales: Number(row.target_sales) || 0,
-        dailySales: row.daily_sales || {},
-        image: row.image || '',
-        farmers: Array.isArray(row.farmers) ? row.farmers : [],
-        createdAt: row.created_at || new Date().toISOString()
-    };
-}
-
-function agentToRow(agent) {
-    return {
-        id: String(agent.id),
-        district: agent.district || '',
-        name: agent.name || '',
-        owner: agent.owner || '',
-        phone: agent.phone || '',
-        address: agent.address || '',
-        map_query: agent.mapQuery || '',
-        note: agent.note || '',
-        target_sales: Number(agent.targetSales) || 0,
-        daily_sales: agent.dailySales || {},
-        image: agent.image || '',
-        farmers: agent.farmers || [],
-        created_at: agent.createdAt || new Date().toISOString(),
-        updated_at: new Date().toISOString()
-    };
 }
 
 export async function loadAll() {
     state.loading = true;
     state.error = null;
     try {
-        const [districtRows, agentRows] = await Promise.all([
-            sbGet('districts', 'select=name,sort_order&order=sort_order.asc'),
-            sbGet('agents', 'select=*&order=created_at.desc')
-        ]);
-
-        if (Array.isArray(districtRows) && districtRows.length > 0) {
-            state.districts = districtRows.map((d) => d.name);
-        } else {
-            // Chỉ seed danh sách huyện Kiên Giang (không seed đại lý)
-            state.districts = [...DEFAULT_DISTRICTS];
-            await sbInsert(
-                'districts',
-                DEFAULT_DISTRICTS.map((name, i) => ({ name, sort_order: i }))
-            );
+        let districts = readJson(STORAGE_KEYS.DISTRICTS, null);
+        if (!Array.isArray(districts) || districts.length === 0) {
+            districts = readJson(STORAGE_KEYS.LEGACY_DISTRICTS, null);
+        }
+        if (!Array.isArray(districts) || districts.length === 0) {
+            districts = [...DEFAULT_DISTRICTS];
         }
 
-        state.agents = Array.isArray(agentRows) ? agentRows.map(rowToAgent) : [];
+        let agents = readJson(STORAGE_KEYS.AGENTS, null);
+        if (!Array.isArray(agents)) {
+            agents = readJson(STORAGE_KEYS.LEGACY_AGENTS, null);
+        }
+        if (!Array.isArray(agents)) {
+            agents = SEED_AGENTS.map((a) => ({ ...a, farmers: a.farmers ? a.farmers.map((f) => ({ ...f })) : [], dailySales: { ...(a.dailySales || {}) } }));
+        }
+
+        state.districts = districts;
+        state.agents = agents;
         normalizeAgents(state.agents);
 
-        if (!state.districts.includes(state.currentDistrict) && state.districts.length) {
+        const savedDistrict = localStorage.getItem(STORAGE_KEYS.CURRENT_DISTRICT);
+        if (savedDistrict && state.districts.includes(savedDistrict)) {
+            state.currentDistrict = savedDistrict;
+        } else if (!state.districts.includes(state.currentDistrict) && state.districts.length) {
             state.currentDistrict = state.districts[0];
         }
+
+        persistDistricts();
+        persistAgents();
+        persistCurrentDistrict();
     } catch (e) {
         console.error(e);
-        state.error = e.message || 'Không kết nối được Supabase';
+        state.error = e.message || 'Không đọc được dữ liệu localStorage';
         state.agents = [];
         throw e;
     } finally {
@@ -104,47 +106,26 @@ export async function loadDistricts() {}
 export async function loadAgents() {}
 
 export async function saveDistricts() {
-    try {
-        const existing = await sbGet('districts', 'select=id,name');
-        const keep = new Set(state.districts);
-        for (const row of existing) {
-            if (!keep.has(row.name)) {
-                await sbDelete('districts', `id=eq.${row.id}`);
-            }
-        }
-        const names = new Set((existing || []).map((r) => r.name));
-        const toAdd = state.districts
-            .map((name, i) => ({ name, sort_order: i }))
-            .filter((d) => !names.has(d.name));
-        if (toAdd.length) await sbInsert('districts', toAdd);
-    } catch (e) {
-        console.error('saveDistricts', e);
-        throw e;
-    }
+    persistDistricts();
+    persistAgents();
+    persistCurrentDistrict();
 }
 
 export async function saveAgents() {
-    if (!state.agents.length) return;
-    await sbUpsert('agents', state.agents.map(agentToRow));
+    persistAgents();
 }
 
 export async function persistAgent(agent) {
     if (!agent) return;
-    await sbUpsert('agents', [agentToRow(agent)]);
+    const idx = state.agents.findIndex((a) => a.id === agent.id);
+    if (idx >= 0) state.agents[idx] = agent;
+    persistAgents();
 }
 
 export async function saveToLocalStorage(onStatsUpdate) {
-    try {
-        if (state.activeAgentId) {
-            const agent = findAgent(state.activeAgentId);
-            if (agent) await persistAgent(agent);
-        } else {
-            await saveAgents();
-        }
-    } catch (e) {
-        console.error(e);
-        throw e;
-    }
+    persistAgents();
+    persistDistricts();
+    persistCurrentDistrict();
     if (typeof onStatsUpdate === 'function') onStatsUpdate();
 }
 
@@ -188,7 +169,7 @@ export function addAgent(data) {
         ...data
     };
     state.agents.unshift(newAgent);
-    persistAgent(newAgent).catch(console.error);
+    persistAgent(newAgent);
     return newAgent;
 }
 
@@ -196,13 +177,13 @@ export function updateAgent(id, data) {
     const index = state.agents.findIndex((a) => a.id === id);
     if (index === -1) return null;
     state.agents[index] = { ...state.agents[index], ...data };
-    persistAgent(state.agents[index]).catch(console.error);
+    persistAgent(state.agents[index]);
     return state.agents[index];
 }
 
 export function deleteAgent(id) {
     state.agents = state.agents.filter((a) => a.id !== id);
-    sbDelete('agents', `id=eq.${encodeURIComponent(id)}`).catch(console.error);
+    persistAgents();
 }
 
 export function addFarmer(agentId, farmerData) {
@@ -233,6 +214,7 @@ export function addDistrict(name) {
     if (state.districts.includes(name)) return false;
     state.districts.push(name);
     state.currentDistrict = name;
+    persistCurrentDistrict();
     return true;
 }
 
@@ -244,6 +226,7 @@ export function renameDistrict(oldName, newName) {
         if (a.district === oldName) a.district = newName;
     });
     if (state.currentDistrict === oldName) state.currentDistrict = newName;
+    persistCurrentDistrict();
     return true;
 }
 
@@ -257,22 +240,12 @@ export function removeDistrict(name) {
     state.districts = state.districts.filter((d) => d !== name);
     if (state.currentDistrict === name && state.districts.length > 0) {
         state.currentDistrict = state.districts[0];
+        persistCurrentDistrict();
     }
 }
 
-/** Nén ảnh trên canvas rồi upload Storage → trả về public URL */
-export async function processAndUploadImage(file, folder = 'misc') {
-    const blob = await compressImageToBlob(file);
-    const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
-    return sbUploadImage(path, blob, 'image/jpeg');
-}
-
-/** @deprecated dùng processAndUploadImage */
+/** Nén ảnh trên canvas rồi trả về data URL (lưu localStorage) */
 export function processImageToBase64(file) {
-    return processAndUploadImage(file, 'legacy');
-}
-
-function compressImageToBlob(file) {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = (e) => {
@@ -294,14 +267,7 @@ function compressImageToBlob(file) {
                 canvas.width = WIDTH;
                 canvas.height = HEIGHT;
                 ctx.drawImage(img, offsetX, offsetY, renderWidth, renderHeight, 0, 0, WIDTH, HEIGHT);
-                canvas.toBlob(
-                    (blob) => {
-                        if (!blob) reject(new Error('Không tạo được ảnh'));
-                        else resolve(blob);
-                    },
-                    'image/jpeg',
-                    QUALITY
-                );
+                resolve(canvas.toDataURL('image/jpeg', QUALITY));
             };
             img.onerror = reject;
             img.src = e.target.result;

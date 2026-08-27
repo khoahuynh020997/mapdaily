@@ -7,7 +7,8 @@ export const STORAGE_KEYS = {
     AGENTS: 'kg_agents_data_v3',
     LEGACY_DISTRICTS: 'kg_districts_data',
     LEGACY_AGENTS: 'kg_agents_data',
-    ACTIVATED: 'kg_bandodaily_activated_v1'
+    ACTIVATED: 'kg_bandodaily_activated_v1',
+    CURRENT_DISTRICT: 'kg_current_district_v3'
 };
 
 /** Mã kích hoạt hợp lệ (16 ký tự, dạng XXXX-XXXX-XXXX-XXXX) */
@@ -269,6 +270,55 @@ export const DEFAULT_AGENTS = [
         image: "",
         farmers: [],
         createdAt: "2026-02-22T00:00:00.000Z"
+    }
+];
+
+/** Dữ liệu đại lý thật sao chép từ bản cloud — seed lần đầu khi localStorage trống */
+export const SEED_AGENTS = [
+    {
+        id: "1787833768380",
+        district: "Huyện Hòn Đất",
+        name: "Thiên Quân",
+        owner: "Chị Ngân",
+        phone: "",
+        address: "",
+        mapQuery: "",
+        note: "",
+        targetSales: 100,
+        dailySales: {},
+        image: "",
+        farmers: [],
+        createdAt: "2026-08-27T12:29:28.380Z"
+    },
+    {
+        id: "1787836788819",
+        district: "Huyện Hòn Đất",
+        name: "Thanh Trung",
+        owner: "Anh Trung",
+        phone: "",
+        address: "",
+        mapQuery: "",
+        note: "",
+        targetSales: 50,
+        dailySales: {},
+        image: "",
+        farmers: [],
+        createdAt: "2026-08-27T13:19:48.819Z"
+    },
+    {
+        id: "1787836800236",
+        district: "Huyện Hòn Đất",
+        name: "Cát Nông",
+        owner: "Anh Nghĩa",
+        phone: "",
+        address: "",
+        mapQuery: "",
+        note: "",
+        targetSales: 50,
+        dailySales: {},
+        image: "",
+        farmers: [],
+        createdAt: "2026-08-27T13:20:00.236Z"
     }
 ];
 
