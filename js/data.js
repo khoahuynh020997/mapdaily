@@ -8,7 +8,7 @@ import { DEFAULT_DISTRICTS, IMAGE_CONFIG, STORAGE_KEYS, SEED_AGENTS } from './co
 export const state = {
     districts: [...DEFAULT_DISTRICTS],
     agents: [],
-    currentDistrict: 'Huyện Gò Quao',
+    currentDistrict: 'Huyện Hòn Đất',
     activeAgentId: null,
     activeMonthForDaily: 1,
     isTotalTonnesVisible: false,
@@ -85,6 +85,8 @@ export async function loadAll() {
         const savedDistrict = localStorage.getItem(STORAGE_KEYS.CURRENT_DISTRICT);
         if (savedDistrict && state.districts.includes(savedDistrict)) {
             state.currentDistrict = savedDistrict;
+        } else if (state.agents.length && state.districts.includes(state.agents[0].district)) {
+            state.currentDistrict = state.agents[0].district;
         } else if (!state.districts.includes(state.currentDistrict) && state.districts.length) {
             state.currentDistrict = state.districts[0];
         }
