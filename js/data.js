@@ -1,6 +1,5 @@
 /**
  * data.js — toàn bộ dữ liệu đọc/ghi bằng localStorage.getItem / setItem.
- * Không fetch, không Supabase, không REST.
  * Ảnh nén thành data URL rồi lưu cùng đại lý/nông dân.
  */
 
@@ -24,7 +23,7 @@ function quotaError(err) {
     return name === 'QuotaExceededError' || name === 'NS_ERROR_DOM_QUOTA_REACHED' || code === 22 || code === 1014;
 }
 
-/** Thay cho sbGet — đọc JSON từ localStorage.getItem */
+/** Đọc JSON từ localStorage.getItem */
 function readJson(key, fallback) {
     try {
         const raw = localStorage.getItem(key);
@@ -35,7 +34,7 @@ function readJson(key, fallback) {
     }
 }
 
-/** Thay cho sbInsert / sbUpsert / sbDelete — ghi JSON bằng localStorage.setItem */
+/** Ghi JSON bằng localStorage.setItem */
 function writeJson(key, value) {
     try {
         localStorage.setItem(key, JSON.stringify(value));

@@ -2,7 +2,7 @@
 
 App quản lý đại lý phân phối tỉnh Kiên Giang.
 
-**Dữ liệu lưu trên máy** bằng `localStorage.getItem` / `localStorage.setItem` — không gọi Supabase, không REST, không upload ảnh.
+**Dữ liệu lưu trên máy** bằng `localStorage.getItem` / `localStorage.setItem`.
 
 Trang live: https://khoahuynh020997.github.io/mapdaily/
 
@@ -17,7 +17,7 @@ Trang live: https://khoahuynh020997.github.io/mapdaily/
 
 - Lần đầu mở: seed 3 đại lý Hòn Đất (Thiên Quân, Thanh Trung, Cát Nông)
 - Xóa cache trình duyệt / dữ liệu site sẽ mất dữ liệu — xuất Excel để sao lưu
-- Ảnh được nén JPEG 3:4 rồi lưu data URL, không upload mạng
+- Ảnh được nén JPEG 3:4 rồi lưu data URL
 
 ## Khác với bandodaily
 

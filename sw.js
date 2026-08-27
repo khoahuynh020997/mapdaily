@@ -1,9 +1,9 @@
 /**
  * Service Worker — cache file app để chạy offline.
- * Không gọi Supabase / REST. Không can thiệp CDN (tránh lỗi CORS vặt).
+ * Chỉ xử lý file cùng origin. Không gọi API.
  */
 
-const CACHE_NAME = 'map-daily-local-v10';
+const CACHE_NAME = 'map-daily-local-v11';
 
 const ASSETS_TO_CACHE = [
   './',
@@ -15,7 +15,6 @@ const ASSETS_TO_CACHE = [
   './js/render.js',
   './js/app.js',
   './js/activation.js',
-  './js/supabase.js',
   './manifest.json'
 ];
 
@@ -43,17 +42,6 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-function isBlockedCloud(url) {
-  const host = url.hostname.toLowerCase();
-  const href = url.href.toLowerCase();
-  return (
-    host.endsWith('supabase.co') ||
-    host.includes('supabase') ||
-    href.includes('/rest/v1/') ||
-    href.includes('/storage/v1/')
-  );
-}
-
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -67,18 +55,7 @@ self.addEventListener('fetch', (event) => {
 
   if (!url.protocol.startsWith('http')) return;
 
-  // Mọi gọi Supabase / REST cloud còn sót → trả JSON rỗng, không fetch mạng
-  if (isBlockedCloud(url)) {
-    event.respondWith(
-      new Response('[]', {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' }
-      })
-    );
-    return;
-  }
-
-  // CDN Tailwind / Font Awesome / Maps / Zalo: để trình duyệt tự tải, SW không xen
+  // CDN / Maps / Zalo: để trình duyệt tự tải, SW không xen
   if (url.origin !== self.location.origin) return;
 
   event.respondWith(
