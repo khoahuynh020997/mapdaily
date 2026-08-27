@@ -399,7 +399,7 @@ function saveSalesConfig(e) {
     const agent = findAgent(state.activeAgentId);
     if (!agent) return;
     agent.targetSales = Number(document.getElementById('form-target-sales').value) || 0;
-    persistAgent(agent).catch(() => showToast('Lỗi lưu mục tiêu', 'error'));
+    persistAgent(agent).catch((err) => showToast(err?.message || 'Lỗi lưu mục tiêu', 'error'));
     renderSalesTab(agent);
     updateStats();
     closeSalesModal();
@@ -422,7 +422,7 @@ function updateDaySales(month, day, value) {
 
     clearTimeout(daySalesSaveTimer);
     daySalesSaveTimer = setTimeout(() => {
-        persistAgent(agent).catch(() => showToast('Lỗi lưu doanh số', 'error'));
+        persistAgent(agent).catch((err) => showToast(err?.message || 'Lỗi lưu doanh số', 'error'));
         updateStats();
     }, 400);
 
@@ -519,7 +519,7 @@ function saveFarmer(e) {
         showToast('Thêm nông dân thành công!');
     }
 
-    persistAgent(agent).catch(() => showToast('Lỗi lưu nông dân', 'error'));
+    persistAgent(agent).catch((err) => showToast(err?.message || 'Lỗi lưu nông dân', 'error'));
     renderFarmersTab(agent);
     closeFarmerModal();
 }
@@ -542,7 +542,7 @@ function confirmDeleteFarmer(farmerId) {
         `Bạn có chắc muốn xóa nông dân <strong class="text-slate-800">"${farmer.name}"</strong> khỏi danh sách?`,
         () => {
             deleteFarmer(state.activeAgentId, farmerId);
-            persistAgent(agent).catch(() => showToast('Lỗi xóa nông dân', 'error'));
+            persistAgent(agent).catch((err) => showToast(err?.message || 'Lỗi xóa nông dân', 'error'));
             renderFarmersTab(agent);
             showToast('Đã xóa nông dân!');
         }

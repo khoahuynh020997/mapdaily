@@ -1,6 +1,7 @@
 /**
- * data.js - Quản lý dữ liệu qua localStorage (không dùng Supabase)
- * Ảnh được nén rồi lưu dạng data URL ngay trên máy.
+ * data.js — toàn bộ dữ liệu đọc/ghi bằng localStorage.getItem / setItem.
+ * Không fetch, không Supabase, không REST.
+ * Ảnh nén thành data URL rồi lưu cùng đại lý/nông dân.
  */
 
 import { DEFAULT_DISTRICTS, IMAGE_CONFIG, STORAGE_KEYS, SEED_AGENTS } from './config.js';
@@ -17,6 +18,13 @@ export const state = {
     error: null
 };
 
+function quotaError(err) {
+    const name = err && err.name;
+    const code = err && err.code;
+    return name === 'QuotaExceededError' || name === 'NS_ERROR_DOM_QUOTA_REACHED' || code === 22 || code === 1014;
+}
+
+/** Thay cho sbGet — đọc JSON từ localStorage.getItem */
 function readJson(key, fallback) {
     try {
         const raw = localStorage.getItem(key);
@@ -27,8 +35,16 @@ function readJson(key, fallback) {
     }
 }
 
+/** Thay cho sbInsert / sbUpsert / sbDelete — ghi JSON bằng localStorage.setItem */
 function writeJson(key, value) {
-    localStorage.setItem(key, JSON.stringify(value));
+    try {
+        localStorage.setItem(key, JSON.stringify(value));
+    } catch (e) {
+        if (quotaError(e)) {
+            throw new Error('Bộ nhớ máy đầy. Hãy xóa bớt ảnh hoặc xuất Excel rồi xóa dữ liệu cũ.');
+        }
+        throw e;
+    }
 }
 
 function persistAgents() {
@@ -40,7 +56,20 @@ function persistDistricts() {
 }
 
 function persistCurrentDistrict() {
-    localStorage.setItem(STORAGE_KEYS.CURRENT_DISTRICT, state.currentDistrict);
+    try {
+        localStorage.setItem(STORAGE_KEYS.CURRENT_DISTRICT, state.currentDistrict || '');
+    } catch (e) {
+        if (quotaError(e)) {
+            throw new Error('Bộ nhớ máy đầy. Không lưu được huyện đang chọn.');
+        }
+        throw e;
+    }
+}
+
+function persistAll() {
+    persistDistricts();
+    persistAgents();
+    persistCurrentDistrict();
 }
 
 function normalizeAgents(list) {
@@ -75,7 +104,11 @@ export async function loadAll() {
             agents = readJson(STORAGE_KEYS.LEGACY_AGENTS, null);
         }
         if (!Array.isArray(agents)) {
-            agents = SEED_AGENTS.map((a) => ({ ...a, farmers: a.farmers ? a.farmers.map((f) => ({ ...f })) : [], dailySales: { ...(a.dailySales || {}) } }));
+            agents = SEED_AGENTS.map((a) => ({
+                ...a,
+                farmers: a.farmers ? a.farmers.map((f) => ({ ...f })) : [],
+                dailySales: { ...(a.dailySales || {}) }
+            }));
         }
 
         state.districts = districts;
@@ -91,9 +124,7 @@ export async function loadAll() {
             state.currentDistrict = state.districts[0];
         }
 
-        persistDistricts();
-        persistAgents();
-        persistCurrentDistrict();
+        persistAll();
     } catch (e) {
         console.error(e);
         state.error = e.message || 'Không đọc được dữ liệu localStorage';
@@ -104,13 +135,21 @@ export async function loadAll() {
     }
 }
 
-export async function loadDistricts() {}
-export async function loadAgents() {}
+export async function loadDistricts() {
+    const districts = readJson(STORAGE_KEYS.DISTRICTS, null);
+    if (Array.isArray(districts) && districts.length) state.districts = districts;
+}
+
+export async function loadAgents() {
+    const agents = readJson(STORAGE_KEYS.AGENTS, null);
+    if (Array.isArray(agents)) {
+        state.agents = agents;
+        normalizeAgents(state.agents);
+    }
+}
 
 export async function saveDistricts() {
-    persistDistricts();
-    persistAgents();
-    persistCurrentDistrict();
+    persistAll();
 }
 
 export async function saveAgents() {
@@ -125,9 +164,7 @@ export async function persistAgent(agent) {
 }
 
 export async function saveToLocalStorage(onStatsUpdate) {
-    persistAgents();
-    persistDistricts();
-    persistCurrentDistrict();
+    persistAll();
     if (typeof onStatsUpdate === 'function') onStatsUpdate();
 }
 
@@ -171,7 +208,7 @@ export function addAgent(data) {
         ...data
     };
     state.agents.unshift(newAgent);
-    persistAgent(newAgent);
+    persistAgents();
     return newAgent;
 }
 
@@ -179,7 +216,7 @@ export function updateAgent(id, data) {
     const index = state.agents.findIndex((a) => a.id === id);
     if (index === -1) return null;
     state.agents[index] = { ...state.agents[index], ...data };
-    persistAgent(state.agents[index]);
+    persistAgents();
     return state.agents[index];
 }
 
@@ -194,6 +231,7 @@ export function addFarmer(agentId, farmerData) {
     if (!agent.farmers) agent.farmers = [];
     const farmer = { id: Date.now().toString(), ...farmerData };
     agent.farmers.unshift(farmer);
+    persistAgents();
     return farmer;
 }
 
@@ -203,6 +241,7 @@ export function updateFarmer(agentId, farmerId, data) {
     const idx = agent.farmers.findIndex((f) => f.id === farmerId);
     if (idx === -1) return null;
     agent.farmers[idx] = { ...agent.farmers[idx], ...data };
+    persistAgents();
     return agent.farmers[idx];
 }
 
@@ -210,13 +249,14 @@ export function deleteFarmer(agentId, farmerId) {
     const agent = findAgent(agentId);
     if (!agent || !agent.farmers) return;
     agent.farmers = agent.farmers.filter((f) => f.id !== farmerId);
+    persistAgents();
 }
 
 export function addDistrict(name) {
     if (state.districts.includes(name)) return false;
     state.districts.push(name);
     state.currentDistrict = name;
-    persistCurrentDistrict();
+    persistAll();
     return true;
 }
 
@@ -228,7 +268,7 @@ export function renameDistrict(oldName, newName) {
         if (a.district === oldName) a.district = newName;
     });
     if (state.currentDistrict === oldName) state.currentDistrict = newName;
-    persistCurrentDistrict();
+    persistAll();
     return true;
 }
 
@@ -242,11 +282,11 @@ export function removeDistrict(name) {
     state.districts = state.districts.filter((d) => d !== name);
     if (state.currentDistrict === name && state.districts.length > 0) {
         state.currentDistrict = state.districts[0];
-        persistCurrentDistrict();
     }
+    persistAll();
 }
 
-/** Nén ảnh trên canvas rồi trả về data URL (lưu localStorage) */
+/** Nén ảnh trên canvas rồi trả về data URL (lưu localStorage, không upload) */
 export function processImageToBase64(file) {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();

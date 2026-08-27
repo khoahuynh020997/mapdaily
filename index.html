@@ -12,7 +12,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="css/styles.css?v=9">
+    <link rel="stylesheet" href="css/styles.css?v=10">
 </head>
 <body class="bg-slate-100 text-slate-800 h-full flex flex-col antialiased selection:bg-emerald-500 selection:text-white">
 
@@ -734,13 +734,13 @@
     <script>
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
-          navigator.serviceWorker.register('./sw.js?v=9')
+          navigator.serviceWorker.register('./sw.js?v=10')
             .then((reg) => { reg.update(); console.log('Service Worker đã đăng ký:', reg.scope); })
             .catch((err) => console.log('Lỗi đăng ký Service Worker:', err));
         });
       }
     </script>
     <!-- Logic Javascript (ES Modules) -->
-    <script type="module" src="js/app.js?v=9"></script>
+    <script type="module" src="js/app.js?v=10"></script>
 </body>
 </html>

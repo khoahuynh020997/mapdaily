@@ -273,7 +273,7 @@ export const DEFAULT_AGENTS = [
     }
 ];
 
-/** Dữ liệu đại lý thật sao chép từ bản cloud — seed lần đầu khi localStorage trống */
+/** Dữ liệu đại lý mẫu — seed lần đầu khi localStorage trống */
 export const SEED_AGENTS = [
     {
         id: "1787833768380",
